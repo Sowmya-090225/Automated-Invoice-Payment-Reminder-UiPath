@@ -1,0 +1,15 @@
+To: finance@globaltech.com
+Subject: Payment Reminder – Invoice INV-1002
+
+Dear Global Tech Solutions,
+
+This is a friendly reminder that payment for invoice INV-1002, amounting to $3200.5, was due on 2026-11-20.
+
+Kindly arrange the payment at your earliest convenience.
+
+Please contact us if the payment has already been made.
+
+Thank you.
+
+Regards,
+Accounts Receivable Team

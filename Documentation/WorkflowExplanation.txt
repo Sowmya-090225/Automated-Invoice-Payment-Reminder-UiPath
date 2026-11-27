@@ -1,0 +1,245 @@
+# Workflow Explanation: Step-by-Step Activity Guide
+
+This document explains every UiPath activity used in the Automated Invoice Payment Reminder project. It is structured sequentially so that a student or beginner can understand how the automation flows from the first activity to the last.
+
+---
+
+## Workflow Overview
+The entire automation is housed inside `Main.xaml`. It follows a structured, linear flow wrapped inside a `Try Catch` activity for fault tolerance.
+
+```mermaid
+flowchart TD
+    Start([Start Automation]) --> LogStart[Log Message: Automation Started]
+    LogStart --> InitVars[Initialize Variables: File Paths & Counters]
+    InitVars --> ReadExcel[Read Range Workbook: Read Input/Invoices.xlsx]
+    ReadExcel --> LogCount[Log Message: Total Invoices Read]
+    LogCount --> ForEachRow[For Each Row in dtInvoices]
+    
+    subgraph Loop [For Each Invoice Row]
+        ForEachRow --> ExtractData[Assigns: Extract Invoice Details]
+        ExtractData --> CheckOverdue{If Status == UNPAID AND DueDate < Today}
+        CheckOverdue -- Yes --> GenEmail[Assign: Build Email Content]
+        GenEmail --> SaveFile[Write Text File: Save Email Draft]
+        SaveFile --> UpdateStatus[Assign: Reminder Status = Draft Created]
+        UpdateStatus --> IncCount[Assign: Overdue Count + 1]
+        IncCount --> LogRem[Log Message: Reminder Drafted]
+        CheckOverdue -- No --> LogSkip[Log Message: Invoice Skipped]
+    end
+    
+    LogRem --> ForEachRow
+    LogSkip --> ForEachRow
+    ForEachRow -- Loop Finished --> WriteExcel[Write Range Workbook: Save ProcessedInvoices.xlsx]
+    WriteExcel --> LogSummary[Log Message: Total Reminders Count]
+    LogSummary --> LogDone[Log Message: Automation Completed]
+    LogDone --> End([End Automation])
+    
+    ReadExcel -. Error Caught .-> CatchErr[Catch Exception: Log Error Message]
+    CatchErr --> End
+```
+
+---
+
+## Detailed Activity Breakdown
+
+### 1. Main Sequence (`Sequence`)
+- Display Name: `Main Sequence - Automated Invoice Payment Reminder`
+- Purpose: Acts as the outer container holding all variables, execution logic, and error handlers.
+- Input: None.
+- Output: None.
+- Why it is used: Every UiPath workflow requires a root activity. A Sequence organizes child activities into an ordered, top-to-bottom pipeline.
+- Where it fits: Top-level root activity in `Main.xaml`.
+
+---
+
+### 2. Log Message - Automation Start (`ui:LogMessage`)
+- Display Name: `Log Message - Automation Start`
+- Purpose: Writes an informational entry to the UiPath Studio Output panel indicating the process has commenced.
+- Input: 
+  - `Level`: `Info`
+  - `Message`: `"Automation Started: Processing Invoice Payment Reminders."`
+- Output: Timestamped entry in robot log files and Output console.
+- Why it is used: Provides visibility to human operators that the robot has triggered.
+- Where it fits: First activity inside the Main Sequence.
+
+---
+
+### 3. Try Catch - Process Invoices (`TryCatch`)
+- Display Name: `Try Catch - Process Invoices`
+- Purpose: Encapsulates the entire core business logic to prevent unhandled crashes.
+- Input: Execution blocks: `Try` and `Catches`.
+- Output: Caught exception object (`s:Exception`) if a runtime error occurs.
+- Why it is used: If the Excel file is missing or corrupted, the robot catches the error, logs a readable error message, and exits gracefully instead of crashing abruptly.
+- Where it fits: Directly beneath the initial start log.
+
+---
+
+### 4. Read Range Workbook - Invoices (`ui:ReadRange`)
+- Display Name: `Read Range Workbook - Invoices`
+- Purpose: Reads the tabular data from an Excel workbook into an in-memory DataTable without requiring Microsoft Excel to be installed.
+- Input:
+  - `WorkbookPath`: `inputFilePath` (`"Input\Invoices.xlsx"`)
+  - `SheetName`: `"Invoices"`
+  - `Range`: `""` (reads the entire used range)
+  - `AddHeaders`: `True` (first row is treated as column names)
+- Output:
+  - `DataTable`: `dtInvoices`
+- Why it is used: Reading the entire sheet into memory at once is significantly faster and more reliable than opening the Excel desktop application.
+- Where it fits: First activity inside the `Try` block.
+
+---
+
+### 5. Log Message - Record Count (`ui:LogMessage`)
+- Display Name: `Log Message - Record Count`
+- Purpose: Logs the exact number of rows ingested into memory.
+- Input:
+  - `Level`: `Info`
+  - `Message`: `"Successfully read " + dtInvoices.Rows.Count.ToString + " invoices from: " + inputFilePath`
+- Output: Log entry (e.g., *"Successfully read 10 invoices from: Input\Invoices.xlsx"*).
+- Why it is used: Confirms that data was loaded correctly before entering the loop.
+- Where it fits: Immediately after `Read Range Workbook`.
+
+---
+
+### 6. For Each Row in Data Table (`ui:ForEachRow`)
+- Display Name: `For Each Row in dtInvoices`
+- Purpose: Loops through each data record in `dtInvoices` one by one.
+- Input:
+  - `DataTable`: `dtInvoices`
+  - `CurrentRow`: Loop variable representing the active row (`DataRow`).
+- Output: Exposes the active row's fields to the inner activities.
+- Why it is used: Each invoice must be inspected and evaluated individually.
+- Where it fits: Directly following the record count log.
+
+---
+
+### 7. Assign Activities - Data Extraction (`Assign`)
+- Display Name: `Assign - Invoice ID`, `Assign - Customer Name`, etc.
+- Purpose: Extracts data from the active row into dedicated string variables:
+  - `invoiceID = CurrentRow("Invoice ID").ToString.Trim`
+  - `customerName = CurrentRow("Customer Name").ToString.Trim`
+  - `customerEmail = CurrentRow("Customer Email").ToString.Trim`
+  - `invoiceAmount = CurrentRow("Invoice Amount").ToString.Trim`
+  - `dueDateStr = CurrentRow("Due Date").ToString.Trim`
+  - `paymentStatus = CurrentRow("Payment Status").ToString.Trim`
+- Input: Cell values from `CurrentRow`.
+- Output: Populated local string variables.
+- Why it is used: Storing cell values in clean string variables makes subsequent conditions and email templates much easier to read and maintain.
+- Where it fits: Beginning of the `For Each Row` body sequence.
+
+---
+
+### 8. If - Invoice is Unpaid and Overdue (`If`)
+- Display Name: `If Invoice is Unpaid and Overdue`
+- Purpose: Evaluates whether the current invoice qualifies for a payment reminder.
+- Input:
+  - `Condition`: `paymentStatus.ToUpper.Equals("UNPAID") AndAlso DateTime.Parse(dueDateStr) < DateTime.Now.Date`
+- Output: Branches execution to `Then` (Overdue) or `Else` (Not Overdue / Paid).
+- Why it is used: Only unpaid invoices that have crossed their due date should receive reminders.
+- Where it fits: Directly after the Assign extraction activities inside the loop.
+
+---
+
+### 9. Assign - Format Email Message (`Assign`)
+- Display Name: `Assign - Format Email Message`
+- Purpose: Assembles the customized email message text using the current customer's data.
+- Input: Dynamic string expression containing `customerEmail`, `invoiceID`, `customerName`, `invoiceAmount`, and `dueDateStr`.
+- Output: `emailContent` (String variable).
+- Why it is used: Formats the professional message body before saving it to a file.
+- Where it fits: First activity inside the `Then` branch of the `If` activity.
+
+---
+
+### 10. Write Text File - Email Draft (`ui:WriteTextFile`)
+- Display Name: `Write Text File - Email Draft`
+- Purpose: Saves the formatted email reminder into a text file on disk.
+- Input:
+  - `FileName`: `emailsFolderPath + "\Reminder_" + invoiceID + ".txt"`
+  - `Text`: `emailContent`
+- Output: A physical `.txt` file created in the `Emails\` folder.
+- Why it is used: Simulates safe offline email generation without requiring real SMTP credentials or API keys.
+- Where it fits: Immediately after `Assign - Format Email Message`.
+
+---
+
+### 11. Assign - Update Status in CurrentRow (`Assign`)
+- Display Name: `Assign - Update Status in CurrentRow`
+- Purpose: Modifies the in-memory row's `Reminder Status` column.
+- Input:
+  - `To`: `CurrentRow("Reminder Status")`
+  - `Value`: `"Draft Created"`
+- Output: Updated cell value in the `dtInvoices` table.
+- Why it is used: Updates the audit trail for this specific invoice.
+- Where it fits: Directly after `Write Text File`.
+
+---
+
+### 12. Assign - Increment Overdue Count (`Assign`)
+- Display Name: `Assign - Increment Overdue Count`
+- Purpose: Increases the overdue counter by 1.
+- Input:
+  - `To`: `totalOverdueCount`
+  - `Value`: `totalOverdueCount + 1`
+- Output: Incremented integer counter.
+- Why it is used: Keeps track of the total number of reminder emails generated.
+- Where it fits: Directly after the status update Assign.
+
+---
+
+### 13. Log Message - Reminder Created (`ui:LogMessage`)
+- Display Name: `Log Message - Reminder Created`
+- Purpose: Logs that a reminder draft was successfully generated for this specific invoice.
+- Input:
+  - `Level`: `Info`
+  - `Message`: `"Generated payment reminder draft for Overdue Invoice: " + invoiceID + " | Customer: " + customerName`
+- Output: Console and file log message.
+- Why it is used: Gives granular item-level tracking during execution.
+- Where it fits: Final activity in the `Then` branch.
+
+---
+
+### 14. Log Message - Invoice Skipped (`ui:LogMessage`)
+- Display Name: `Log Message - Invoice Skipped`
+- Purpose: Logs when an invoice is ignored because it is already paid or not yet due.
+- Input:
+  - `Level`: `Trace`
+  - `Message`: `"Invoice " + invoiceID + " skipped (Status: " + paymentStatus + ", Due Date: " + dueDateStr + ")."`
+- Output: Trace log entry.
+- Why it is used: Helps verify during testing why non-overdue invoices were not processed.
+- Where it fits: Inside the `Else` branch of the `If` activity.
+
+---
+
+### 15. Write Range Workbook - Processed Invoices (`ui:WriteRange`)
+- Display Name: `Write Range Workbook - Processed Invoices`
+- Purpose: Writes the updated `dtInvoices` table (now containing `"Draft Created"` in the `Reminder Status` column) into a new Excel file.
+- Input:
+  - `WorkbookPath`: `outputFilePath` (`"Output\ProcessedInvoices.xlsx"`)
+  - `SheetName`: `"Invoices"`
+  - `DataTable`: `dtInvoices`
+  - `StartingCell`: `""` (starts at cell A1)
+  - `AddHeaders`: `True` (preserves column titles)
+- Output: The updated Excel file saved to disk.
+- Why it is used: Preserves the original `Input\Invoices.xlsx` file intact while delivering a completed audit report to finance users.
+- Where it fits: Outside and immediately following the `For Each Row` loop.
+
+---
+
+### 16. Log Message - Summary Count & Completion (`ui:LogMessage`)
+- Display Name: `Log Message - Summary Count` & `Log Message - Completion`
+- Purpose: Logs the final count of overdue invoices and confirms successful run completion.
+- Input:
+  - `Level`: `Info`
+  - `Message`: `"Total overdue invoices processed and reminders generated: " + totalOverdueCount.ToString`
+- Output: Final summary in robot log.
+- Why it is used: Provides immediate closure and verification for the user.
+- Where it fits: Final activities inside the `Try` block.
+
+---
+
+### 17. Catch [s:Exception] & Log Message - Error Occurred (`Catch` block)
+- Display Name: `Catch System.Exception`
+- Purpose: Intercepts any runtime errors (e.g., file not found, bad formatting) that occur inside the `Try` block.
+- Input: System exception instance `exception`.
+- Output: Error log message: `"An unexpected error occurred during execution: " + exception.Message`.
+- Why it is used: Prevents unhandled crashes and provides clear diagnostic messages for troubleshooting.
+- Where it fits: Catch block of `Try Catch - Process Invoices`.

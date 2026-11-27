@@ -1,0 +1,186 @@
+# Project Documentation: Automated Invoice Payment Reminder
+
+## 1. Project Title
+Automated Invoice Payment Reminder using UiPath Studio (Version 2024.10)
+
+---
+
+## 2. Project Objective
+The primary objective of this project is to automate the manual, repetitive Accounts Receivable (AR) task of tracking overdue customer invoices. The UiPath robot reads invoice records from an Excel spreadsheet, evaluates whether an invoice is unpaid and overdue against the current system date, drafts personalized payment reminder notifications, and updates the status in an output Excel report.
+
+---
+
+## 3. Problem Statement
+In traditional business environments, accounts receivable teams manually inspect accounting spreadsheets or ledger exports to detect unpaid invoices past their due dates. This manual process has several drawbacks:
+- Time-Consuming: Finance personnel spend hours reviewing hundreds of rows in Excel sheets.
+- Human Error: Critical overdue invoices can be overlooked, delaying cash inflows.
+- Inconsistent Communication: Manual email drafting leads to inconsistent wording, wrong amounts, or delayed reminder notices.
+- Poor Traceability: Spreadsheets frequently suffer from lack of audit trails showing when a customer was last reminded.
+
+---
+
+## 4. Business Use Case
+- Department: Finance & Accounting / Accounts Receivable (AR).
+- Process Frequency: Daily or Weekly automated scheduled run.
+- Business Impact: 
+  - Accelerates Day Sales Outstanding (DSO) by prompting clients before debts age further.
+  - Eliminates 100% of repetitive data entry and email drafting for overdue notices.
+  - Improves cash flow predictability and customer communication accuracy.
+
+---
+
+## 5. Technologies Used
+- UiPath Studio 2024.10 (Windows (.NET 6/8) Project Type): Core RPA development platform.
+- UiPath.Excel.Activities (Workbook Activities): 
+  - `Read Range Workbook` to ingest spreadsheet data into memory.
+  - `Write Range Workbook` to output the updated status without requiring Microsoft Office Excel installed on the machine.
+- UiPath.System.Activities:
+  - `For Each Row in Data Table` for iterative record processing.
+  - `Assign` for straightforward data mapping and arithmetic counting.
+  - `If` condition for logical decision making.
+  - `Write Text File` to generate offline email drafts safely.
+  - `Log Message` for traceability and audit logging.
+  - `Try Catch` for graceful error containment.
+- Microsoft Excel / OpenXML (.xlsx): Input source and Output reporting store.
+- In-Memory DataTable (`System.Data.DataTable`): Transient tabular data structure.
+
+---
+
+## 6. Project Workflow
+The end-to-end automation executes sequentially in 6 clean stages:
+
+1. Initialization & Logging:
+   - The robot initializes configuration paths (`Input\Invoices.xlsx`, `Output\ProcessedInvoices.xlsx`, and `Emails\`).
+   - Logs an execution start message.
+2. Data Ingestion (Read Range):
+   - Reads the `Invoices` sheet from `Input\Invoices.xlsx`.
+   - Populates an in-memory `DataTable` variable (`dtInvoices`).
+   - Logs the total record count.
+3. Row-by-Row Evaluation (For Each Row):
+   - Iterates through each invoice row.
+   - Extracts `Invoice ID`, `Customer Name`, `Customer Email`, `Invoice Amount`, `Due Date`, and `Payment Status`.
+4. Business Logic Decision (If Condition):
+   - Evaluates: Is `Payment Status` equal to `"UNPAID"` AND is `Due Date < Current Date`?
+   - If TRUE (Overdue):
+     - Formats a personalized reminder template string.
+     - Saves the email draft as a `.txt` file inside the `Emails\` folder (`Reminder_[InvoiceID].txt`).
+     - Updates the row's `Reminder Status` column to `"Draft Created"`.
+     - Increments the overdue counter (`totalOverdueCount`).
+     - Logs the reminder event.
+   - If FALSE (Paid or Not Yet Due):
+     - Skips reminder creation.
+     - Logs a trace message.
+5. Output Export (Write Range):
+   - Writes the entire modified `dtInvoices` table to `Output\ProcessedInvoices.xlsx`.
+6. Completion & Wrap-Up:
+   - Logs the total count of overdue invoices processed.
+   - Logs completion status and terminates cleanly.
+
+---
+
+## 7. Folder Structure
+```text
+AutomatedInvoicePaymentReminder/
+├── Main.xaml                      # Main UiPath workflow
+├── project.json                   # Project configuration & package dependencies
+├── Input/
+│   └── Invoices.xlsx              # Original input spreadsheet (8-10 sample records)
+├── Output/
+│   └── ProcessedInvoices.xlsx     # Processed spreadsheet with updated Reminder Status
+├── Emails/
+│   ├── Reminder_INV-1001.txt      # Generated customer reminder draft
+│   ├── Reminder_INV-1002.txt      # Generated customer reminder draft
+│   ├── Reminder_INV-1005.txt      # Generated customer reminder draft
+│   ├── Reminder_INV-1006.txt      # Generated customer reminder draft
+│   └── Reminder_INV-1009.txt      # Generated customer reminder draft
+├── Logs/                          # Execution logs / audit reports
+└── Documentation/
+    ├── ProjectDocumentation.md    # High-level architecture & summary
+    ├── CodeExplanation.md         # Exhaustive explanation of all expressions
+    ├── WorkflowExplanation.md     # Detailed activity-by-activity guide
+    └── InterviewGuide.md          # 15 Q&As and interview prep walkthrough
+```
+
+---
+
+## 8. How to Run the Automation
+1. Prerequisites:
+   - UiPath Studio (Version 2024.10 or compatible).
+2. Open the Project:
+   - Open UiPath Studio.
+   - Click Open a Local Project and select `project.json` in the root directory.
+3. Verify Dependencies:
+   - Ensure the standard packages (`UiPath.System.Activities`, `UiPath.Excel.Activities`, `UiPath.Mail.Activities`) are restored.
+4. Run the Workflow:
+   - Open `Main.xaml`.
+   - Click the Run File (or press `F5` / `Ctrl + F5`).
+5. Review Output:
+   - Check the Output panel in UiPath Studio to observe the live log messages.
+   - Inspect the `Emails\` directory for new reminder files (`Reminder_INV-XXXX.txt`).
+   - Open `Output\ProcessedInvoices.xlsx` to verify that `Reminder Status` is updated to `"Draft Created"` for overdue records.
+
+---
+
+## 9. Sample Input and Output
+
+### Sample Input (`Input\Invoices.xlsx`)
+| Invoice ID | Customer Name | Customer Email | Invoice Amount | Invoice Date | Due Date | Payment Status | Reminder Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| INV-1001 | Acme Corp | billing@acmecorp.com | \$1,500.00 | 2026-10-15 | 2026-11-15 | Unpaid | |
+| INV-1002 | Global Tech Solutions | finance@globaltech.com | \$3,200.50 | 2026-10-20 | 2026-11-20 | Unpaid | |
+| INV-1003 | Apex Logistics | accounts@apexlogistics.com | \$850.00 | 2026-10-01 | 2026-10-31 | Paid | |
+| INV-1004 | BlueSky Retailers | invoices@blueskyretail.com | \$4,120.00 | 2026-11-05 | 2026-12-05 | Unpaid | |
+| INV-1005 | Pinnacle Healthcare | payables@pinnaclehealth.org | \$2,750.00 | 2026-10-10 | 2026-11-10 | Unpaid | |
+| INV-1006 | Zenith Consulting | finance@zenithconsulting.com | \$1,900.00 | 2026-10-25 | 2026-11-25 | Unpaid | |
+| INV-1007 | Summit Media Group | billing@summitmedia.com | \$950.00 | 2026-10-12 | 2026-11-12 | Paid | |
+| INV-1008 | Vanguard Innovations | ap@vanguardinnovations.io | \$5,600.00 | 2026-11-10 | 2026-12-10 | Unpaid | |
+| INV-1009 | Crestview Hospitality | admin@crestviewhotels.com | \$1,350.25 | 2026-09-30 | 2026-10-30 | Unpaid | |
+| INV-1010 | Horizon Manufacturing | accounting@horizonmfg.net | \$4,800.00 | 2026-11-01 | 2026-12-01 | Paid | |
+
+### Sample Output (`Output\ProcessedInvoices.xlsx`)
+| Invoice ID | Customer Name | Customer Email | Invoice Amount | Invoice Date | Due Date | Payment Status | Reminder Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| INV-1001 | Acme Corp | billing@acmecorp.com | \$1,500.00 | 2026-10-15 | 2026-11-15 | Unpaid | Draft Created |
+| INV-1002 | Global Tech Solutions | finance@globaltech.com | \$3,200.50 | 2026-10-20 | 2026-11-20 | Unpaid | Draft Created |
+| INV-1003 | Apex Logistics | accounts@apexlogistics.com | \$850.00 | 2026-10-01 | 2026-10-31 | Paid | |
+| INV-1004 | BlueSky Retailers | invoices@blueskyretail.com | \$4,120.00 | 2026-11-05 | 2026-12-05 | Unpaid | |
+| INV-1005 | Pinnacle Healthcare | payables@pinnaclehealth.org | \$2,750.00 | 2026-10-10 | 2026-11-10 | Unpaid | Draft Created |
+| INV-1006 | Zenith Consulting | finance@zenithconsulting.com | \$1,900.00 | 2026-10-25 | 2026-11-25 | Unpaid | Draft Created |
+| INV-1007 | Summit Media Group | billing@summitmedia.com | \$950.00 | 2026-10-12 | 2026-11-12 | Paid | |
+| INV-1008 | Vanguard Innovations | ap@vanguardinnovations.io | \$5,600.00 | 2026-11-10 | 2026-12-10 | Unpaid | |
+| INV-1009 | Crestview Hospitality | admin@crestviewhotels.com | \$1,350.25 | 2026-09-30 | 2026-10-30 | Unpaid | Draft Created |
+| INV-1010 | Horizon Manufacturing | accounting@horizonmfg.net | \$4,800.00 | 2026-11-01 | 2026-12-01 | Paid | |
+
+### Sample Generated Email File (`Emails/Reminder_INV-1001.txt`)
+```text
+To: billing@acmecorp.com
+Subject: Payment Reminder – Invoice INV-1001
+
+Dear Acme Corp,
+
+This is a friendly reminder that payment for invoice INV-1001, amounting to $1500.00, was due on 2026-11-15.
+
+Kindly arrange the payment at your earliest convenience.
+
+Please contact us if the payment has already been made.
+
+Thank you.
+
+Regards,
+Accounts Receivable Team
+```
+
+---
+
+## 10. Limitations
+1. Local File Emulation: Generates `.txt` email drafts instead of direct SMTP/Outlook dispatch (deliberate beginner safety choice to avoid hardcoded credentials or OAuth complexity).
+2. Synchronous Single-Threaded Processing: Processes one record at a time via `For Each Row`, which is ideal for small to medium batches (up to a few thousand rows) but not distributed across multiple robot workers.
+3. Date Format Assumption: Expects standard date representations (such as `YYYY-MM-DD` or `MM/DD/YYYY`) parsable by `.NET`.
+
+---
+
+## 11. Future Enhancements
+1. Direct Email Dispatch: Plug in `Send Outlook Mail Message` or `Send SMTP Mail Message` activities to dispatch emails directly to customer inboxes.
+2. Email Formatting: Upgrade plain text email templates to styled HTML emails with company logos, payment gateway links, and attached original invoice PDFs.
+3. Enterprise REFramework & Queues: Transition the project to UiPath Robotic Enterprise Framework (REFramework) and UiPath Orchestrator Queues for multi-robot distribution, automatic retries, and transaction dashboards.
+4. ERP Integration: Connect directly to SAP, Oracle NetSuite, or QuickBooks APIs rather than reading static Excel exports.

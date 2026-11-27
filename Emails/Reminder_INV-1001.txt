@@ -1,0 +1,15 @@
+To: billing@acmecorp.com
+Subject: Payment Reminder – Invoice INV-1001
+
+Dear Acme Corp,
+
+This is a friendly reminder that payment for invoice INV-1001, amounting to $1500, was due on 2026-11-15.
+
+Kindly arrange the payment at your earliest convenience.
+
+Please contact us if the payment has already been made.
+
+Thank you.
+
+Regards,
+Accounts Receivable Team

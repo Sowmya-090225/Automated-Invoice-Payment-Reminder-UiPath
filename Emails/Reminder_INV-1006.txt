@@ -1,0 +1,15 @@
+To: finance@zenithconsulting.com
+Subject: Payment Reminder – Invoice INV-1006
+
+Dear Zenith Consulting,
+
+This is a friendly reminder that payment for invoice INV-1006, amounting to $1900, was due on 2026-11-25.
+
+Kindly arrange the payment at your earliest convenience.
+
+Please contact us if the payment has already been made.
+
+Thank you.
+
+Regards,
+Accounts Receivable Team
