@@ -1,10 +1,5 @@
 # Automated Invoice Payment Reminder (UiPath RPA)
 
-![UiPath](https://img.shields.io/badge/UiPath-Studio%202024.10-orange?logo=uipath)
-![RPA](https://img.shields.io/badge/RPA-Finance%20Automation-blue)
-![Platform](https://img.shields.io/badge/Target-Windows%20.NET%206%2F8-lightgrey)
-![License](https://img.shields.io/badge/License-MIT-green)
-
 An end-to-end Robotic Process Automation (RPA) project built using **UiPath Studio 2024.10**. The robot automates the repetitive Accounts Receivable (AR) task of tracking overdue customer invoices, drafting personalized payment reminder notices, and updating audit statuses in Excel.
 
 ---
