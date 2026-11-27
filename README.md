@@ -83,19 +83,6 @@ AutomatedInvoicePaymentReminder/
 
 ---
 
-## 🚀 How to Run
-
-1. Clone or download this repository:
-   ```bash
-   git clone https://github.com/<your-username>/<repo-name>.git
-   ```
-2. Open **UiPath Studio** (Version 2024.10 or compatible).
-3. Click **Open a Local Project** and select `project.json`.
-4. Press **`F5`** (or click **Run File**).
-5. Check the `Emails/` folder for generated drafts and `Output/ProcessedInvoices.xlsx` for results!
-
----
-
 ## 🛠️ Built With
 
 - **UiPath Studio 2024.10**
